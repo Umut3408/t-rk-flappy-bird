@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Flappy Kurt: Alfa Sürüsü + ✨ Gemini AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #020617;
+            font-family: 'Press+Start+2P', cursive;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            max-width: 600px;
+            margin: 0 auto;
+            background: #020617;
+            overflow: hidden;
+            border-left: 4px solid #1e293b;
+            border-right: 4px solid #1e293b;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        .ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            z-index: 100;
+            background: rgba(2, 6, 23, 0.85);
+        }
+
+        .btn-action {
+            background-color: #ef4444;
+            border: 4px solid #fff;
+            padding: 12px 20px;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #991b1b;
+            transition: all 0.1s;
+            font-size: 10px;
+            margin-top: 5px;
+        }
+
+        .btn-action:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        .btn-secondary {
+            background-color: #334155;
+            box-shadow: 0 4px 0 #0f172a;
+        }
+
+        .wolf-input {
+            background: #0f172a;
+            border: 2px solid #ef4444;
+            color: #fbbf24;
+            padding: 10px;
+            font-family: 'Press+Start+2P', cursive;
+            font-size: 10px;
+            text-align: center;
+            width: 85%;
+            margin-bottom: 10px;
+            outline: none;
+        }
+
+        #score-display {
+            position: absolute;
+            top: 40px;
+            width: 100%;
+            text-align: center;
+            font-size: 3rem;
+            color: #fff;
+            text-shadow: 4px 4px 0 #ef4444;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        #rank-display {
+            position: absolute;
+            top: 100px;
+            width: 100%;
+            text-align: center;
+            font-size: 0.7rem;
+            color: #fbbf24;
+            z-index: 50;
+        }
+
+        .youtube-link {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 200;
+            background: #ef4444;
+            border: 2px solid #fff;
+            border-radius: 8px;
+            padding: 8px;
+            color: white;
+            transition: transform 0.2s, background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #991b1b;
+        }
+
+        .youtube-link:hover { transform: scale(1.1); background: #ff0000; }
+
+        .ai-box {
+            background: rgba(15, 23, 42, 0.95);
+            border: 2px solid #ef4444;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 10px;
+            max-width: 90%;
+            font-size: 9px;
+            line-height: 1.6;
+            color: #e2e8f0;
+        }
+
+        .loading-dots:after {
+            content: ' .';
+            animation: dots 1.5s steps(5, end) infinite;
+        }
+
+        @keyframes dots {
+            0%, 20% { content: ' .'; }
+            40% { content: ' ..'; }
+            60% { content: ' ...'; }
+            80%, 100% { content: ''; }
+        }
+
+        #ai-avatar-container {
+            width: 130px;
+            height: 130px;
+            border: 3px solid #fbbf24;
+            margin-bottom: 15px;
+            background: #000;
+            display: none;
+            overflow: hidden;
+            position: relative;
+            border-radius: 8px;
+        }
+
+        #ai-avatar-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border-left-color: #ef4444;
+            animation: spin 1s linear infinite;
+            position: absolute;
+            top: calc(50% - 15px);
+            left: calc(50% - 15px);
+        }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        .flash-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 200;
+        }
+
+        @keyframes flashEffect {
+            0% { opacity: 0.6; }
+            100% { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <a href="https://www.youtube.com/@UmutDenizSel" target="_blank" class="youtube-link" title="Umut Deniz Sel YouTube">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M8.051 1.999h.089c.822.003 4.987.033 6.11.335a2.01 2.01 0 0 1 1.415 1.42c.101.38.172.883.22 1.402l.01.104.022.261.006.052c.034.271.056.666.056 1.058s-.022.787-.056 1.058l-.006.052-.022.261-.104.01c-.048.518-.119 1.021-.22 1.402a2.01 2.01 0 0 1-1.415 1.42c-1.123.302-5.288.332-6.11.335h-.089c-.822-.003-4.987-.033-6.11-.335a2.01 2.01 0 0 1-1.415 1.42c-.101-.38-.172-.883-.22-1.402l-.01-.104-.022-.261-.006-.052C.022 7.871 0 7.476 0 7.084s.022-.787.056-1.058l.006-.052.022-.261.104-.01c.048-.518.119-1.021.22-1.402a2.01 2.01 0 0 1 1.415-1.42c1.123-.302 5.288-.332 6.11-.335zM6.658 5.035v4.1l3.557-2.05-3.557-2.05z"/>
+        </svg>
+    </a>
+
+    <div id="score-display">0</div>
+    <div id="rank-display">YAVRU KURT</div>
+    <div id="flash" class="flash-overlay"></div>
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Başlangıç Ekranı -->
+    <div id="start-screen" class="ui-overlay">
+        <h1 class="text-white text-2xl mb-6" style="text-shadow: 4px 4px 0 #ef4444;">ALFA KURT</h1>
+        <p class="text-slate-400 text-[8px] mb-2">KURT ADINIZI GİRİN:</p>
+        <input type="text" id="wolf-name-input" class="wolf-input" placeholder="ADINIZI YAZIN..." maxlength="15">
+        <button class="btn-action btn-secondary mb-8 text-[8px] w-4/5" onclick="generateWolfName()">✨ AI İSİM ÖNER</button>
+        <button class="btn-action mb-4 px-12" onclick="startGame()">AV BAŞLASIN</button>
+        <div class="text-[7px] text-slate-500 mt-2">BOŞLUK VEYA EKRANA TIKLAYARAK ZIPLAYIN</div>
+    </div>
+
+    <!-- Oyun Bitti Ekranı -->
+    <div id="game-over-screen" class="ui-overlay hidden">
+        <h2 class="text-red-600 text-2xl mb-4" style="text-shadow: 2px 2px 0 #fff;">AV DURDURULDU!</h2>
+        
+        <div id="ai-avatar-container">
+            <div id="avatar-loading" class="spinner"></div>
+            <img id="ai-avatar" src="" alt="Alfa Portresi">
+        </div>
+
+        <div class="bg-slate-900 p-4 border-4 border-slate-700 rounded-lg flex flex-col items-center w-[90%]">
+            <p class="text-white text-[10px] mb-1 uppercase"><span id="display-name" class="text-yellow-500">KURT</span>: <span id="final-score" class="text-yellow-400">0</span></p>
+            <p id="final-rank" class="text-yellow-500 text-[8px] italic mb-3">Rütbe: Yavru Kurt</p>
+            
+            <div class="ai-box w-full">
+                <div class="flex justify-between items-center border-b border-red-900 pb-2 mb-2">
+                    <span class="text-red-400 text-[8px]">✨ KURT BİLGESİ</span>
+                    <button id="tts-btn" class="text-blue-400 text-[8px] hidden font-bold" onclick="speakWisdom()">[DİNLE]</button>
+                </div>
+                <p id="ai-wisdom" class="loading-dots">Bilge konuşuyor</p>
+            </div>
+
+            <div class="flex gap-2 w-full mt-4">
+                <button class="btn-action flex-1" onclick="resetGame()">TEKRAR DENE</button>
+                <button id="portrait-btn" class="btn-action btn-secondary flex-1 hidden" onclick="generatePortrait()">✨ PORTRE ÇİZ</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreDisplay = document.getElementById('score-display');
+    const rankDisplay = document.getElementById('rank-display');
+    const startScreen = document.getElementById('start-screen');
+    const gameOverScreen = document.getElementById('game-over-screen');
+    const aiWisdom = document.getElementById('ai-wisdom');
+    const flash = document.getElementById('flash');
+    const ttsBtn = document.getElementById('tts-btn');
+    const portraitBtn = document.getElementById('portrait-btn');
+    const aiAvatarContainer = document.getElementById('ai-avatar-container');
+    const aiAvatarImg = document.getElementById('ai-avatar');
+    const avatarLoading = document.getElementById('avatar-loading');
+    const wolfNameInput = document.getElementById('wolf-name-input');
+    const displayName = document.getElementById('display-name');
+
+    // API Key is automatically provided by the environment
+    const apiKey = ""; 
+
+    let gameRunning = false;
+    let score = 0;
+    let animationId;
+    let currentSpeed = 3.2;
+    let lastWisdomText = "";
+    let currentPlayerName = "Kurt";
+
+    const wolf = { x: 50, y: 200, width: 40, height: 32, gravity: 0.26, velocity: 0, jump: -5.0, rotation: 0 };
+    const particles = [];
+    const pipes = [];
+    const pipeWidth = 72;
+    const pipeGap = 165;
+    let lastPipeX = 0;
+
+    const stars = [];
+    const farMountains = [];
+    const nearTrees = [];
+
+    class Particle {
+        constructor(x, y) {
+            this.x = x; this.y = y;
+            this.size = Math.random() * 3 + 1;
+            this.speedX = Math.random() * -2 - 1;
+            this.speedY = Math.random() * 2 - 1;
+            this.opacity = 1;
+        }
+        update() { this.x += this.speedX; this.y += this.speedY; this.opacity -= 0.04; }
+        draw() {
+            ctx.fillStyle = `rgba(220, 220, 255, ${this.opacity})`;
+            ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill();
+        }
+    }
+
+    function initEnvironment() {
+        stars.length = 0; farMountains.length = 0; nearTrees.length = 0;
+        for(let i = 0; i < 50; i++) stars.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height * 0.7, size: Math.random() * 1.5 });
+        for(let i = 0; i < 3; i++) farMountains.push({ x: i * 350, w: 500, h: 250 });
+        for(let i = 0; i < 6; i++) nearTrees.push({ x: i * 160, w: 100, h: 150 });
+    }
+
+    function resize() {
+        const container = document.getElementById('game-container');
+        canvas.width = container.clientWidth;
+        canvas.height = container.clientHeight;
+        wolf.x = canvas.width / 4;
+        initEnvironment();
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+
+    // AI API UTILS
+    async function callGemini(url, body, retries = 5) {
+        let delay = 1000;
+        for (let i = 0; i < retries; i++) {
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                if (!response.ok) throw new Error('API Error');
+                return await response.json();
+            } catch (e) {
+                if (i === retries - 1) throw e;
+                await new Promise(r => setTimeout(r, delay));
+                delay *= 2;
+            }
+        }
+    }
+
+    async function generateWolfName() {
+        const btn = event.target;
+        btn.disabled = true;
+        wolfNameInput.placeholder = "ARANIYOR...";
+        try {
+            const result = await callGemini(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                contents: [{ parts: [{ text: "Bana Flappy Kurt oyunu için Türkçe, kısa ve karizmatik bir kurt ismi öner. Sadece ismi yaz." }] }]
+            });
+            const text = result.candidates?.[0]?.content?.parts?.[0]?.text || "BOZKURT";
+            wolfNameInput.value = text.trim().toUpperCase();
+        } catch (e) {
+            wolfNameInput.value = "GÜMÜŞ PENÇE";
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    async function speakWisdom() {
+        if (!lastWisdomText) return;
+        ttsBtn.innerText = "[...]";
+        try {
+            const response = await callGemini(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts?key=${apiKey}`, {
+                contents: [{ parts: [{ text: `Bilge bir kurt gibi Türkçe seslendir: ${lastWisdomText}` }] }],
+                generationConfig: { 
+                    responseModalities: ["AUDIO"],
+                    speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Charon" } } } 
+                },
+                model: "gemini-2.5-flash-preview-tts"
+            });
+            const audioData = response.candidates[0].content.parts[0].inlineData.data;
+            const audioBlob = pcmToWav(audioData, 24000); 
+            const audio = new Audio(URL.createObjectURL(audioBlob));
+            audio.play();
+            audio.onended = () => { ttsBtn.innerText = "[DİNLE]"; };
+        } catch (e) { ttsBtn.innerText = "[HATA]"; }
+    }
+
+    function pcmToWav(base64, sampleRate) {
+        const buffer = Uint8Array.from(atob(base64), c => c.charCodeAt(0)).buffer;
+        const length = buffer.byteLength;
+        const wav = new Uint8Array(44 + length);
+        const view = new DataView(wav.buffer);
+        const writeString = (offset, str) => { for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i)); };
+        writeString(0, 'RIFF'); view.setUint32(4, 36 + length, true); writeString(8, 'WAVE');
+        writeString(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true); view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true); view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true); writeString(36, 'data'); view.setUint32(40, length, true);
+        new Uint8Array(wav.buffer, 44).set(new Uint8Array(buffer));
+        return new Blob([wav], { type: 'audio/wav' });
+    }
+
+    async function generatePortrait() {
+        portraitBtn.classList.add('hidden');
+        aiAvatarContainer.style.display = 'block';
+        avatarLoading.style.display = 'block';
+        aiAvatarImg.style.display = 'none';
+        try {
+            const result = await callGemini(`https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`, {
+                instances: [{ prompt: `Epic realistic wolf portrait, full moon background, name ${currentPlayerName}, cinematic lighting, pixel art style, high quality.` }],
+                parameters: { sampleCount: 1 }
+            });
+            aiAvatarImg.src = `data:image/png;base64,${result.predictions[0].bytesBase64Encoded}`;
+            aiAvatarImg.style.display = 'block';
+            avatarLoading.style.display = 'none';
+        } catch (e) { aiAvatarContainer.style.display = 'none'; }
+    }
+
+    async function fetchWisdom(s, r) {
+        ttsBtn.classList.add('hidden');
+        try {
+            const result = await callGemini(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                contents: [{ parts: [{ text: `Oyuncu: ${currentPlayerName}, Skor: ${s}, Rütbe: ${r}. Kurt Bilgesi olarak kısa ve bilgece bir yorum yap.` }] }],
+                systemInstruction: { parts: [{ text: "Sen bir oyunun içindeki bilge Kurt Bilgesi karakterisin. Oyuncuya rütbesine göre tavsiye verirsin." }] }
+            });
+            lastWisdomText = result.candidates[0].content.parts[0].text.trim();
+            aiWisdom.classList.remove('loading-dots');
+            aiWisdom.innerText = lastWisdomText;
+            ttsBtn.classList.remove('hidden');
+        } catch (e) { aiWisdom.innerText = "Sürüye güven, yolunu kendin çiz..."; }
+    }
+
+    // GAME LOOP
+    function jump() {
+        if (!gameRunning) return;
+        wolf.velocity = wolf.jump;
+        for(let i = 0; i < 4; i++) particles.push(new Particle(wolf.x, wolf.y + wolf.height / 2));
+    }
+
+    window.addEventListener('keydown', e => { if(e.code === 'Space' && document.activeElement !== wolfNameInput) jump(); });
+    window.addEventListener('mousedown', e => { if(!e.target.closest('#wolf-name-input') && !e.target.closest('.youtube-link')) jump(); });
+    window.addEventListener('touchstart', e => { if(!e.target.closest('#wolf-name-input') && !e.target.closest('.youtube-link')) jump(); e.preventDefault(); }, { passive: false });
+
+    function startGame() {
+        currentPlayerName = wolfNameInput.value.trim() || "İSİMSİZ";
+        displayName.innerText = currentPlayerName.toUpperCase();
+        startScreen.classList.add('hidden'); gameOverScreen.classList.add('hidden');
+        resetGameData(); gameRunning = true; animate();
+    }
+
+    function resetGameData() {
+        score = 0; currentSpeed = 3.2; scoreDisplay.innerText = '0'; rankDisplay.innerText = 'YAVRU KURT';
+        wolf.y = canvas.height / 2; wolf.velocity = 0;
+        pipes.length = 0; lastPipeX = canvas.width; particles.length = 0;
+    }
+
+    function resetGame() {
+        resetGameData(); gameOverScreen.classList.add('hidden');
+        aiWisdom.innerText = "Bilgelik aranıyor"; aiWisdom.classList.add('loading-dots');
+        ttsBtn.classList.add('hidden'); portraitBtn.classList.add('hidden');
+        aiAvatarContainer.style.display = 'none';
+        gameRunning = true; animate();
+    }
+
+    function gameOver() {
+        gameRunning = false; cancelAnimationFrame(animationId);
+        const rank = score < 5 ? "YAVRU KURT" : score < 15 ? "YALNIZ KURT" : score < 30 ? "SÜRÜ ÜYESİ" : "ALFA KURT";
+        document.getElementById('final-score').innerText = score;
+        document.getElementById('final-rank').innerText = "Rütbe: " + rank;
+        gameOverScreen.classList.remove('hidden');
+        if (score >= 10) portraitBtn.classList.remove('hidden');
+        fetchWisdom(score, rank);
+    }
+
+    function drawScene() {
+        ctx.fillStyle = '#020617'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#fff'; stars.forEach(s => ctx.fillRect(s.x, s.y, s.size, s.size));
+        ctx.fillStyle = "#f8fafc"; ctx.shadowBlur = 15; ctx.shadowColor = "white";
+        ctx.beginPath(); ctx.arc(canvas.width - 60, 60, 30, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+
+        ctx.fillStyle = '#1e293b'; farMountains.forEach(m => {
+            m.x -= currentSpeed * 0.12; if(m.x + m.w < 0) m.x = canvas.width;
+            ctx.beginPath(); ctx.moveTo(m.x, canvas.height - 40); ctx.lineTo(m.x + m.w/2, canvas.height - 40 - m.h); ctx.lineTo(m.x + m.w, canvas.height - 40); ctx.fill();
+        });
+        ctx.fillStyle = '#0f172a'; nearTrees.forEach(t => {
+            t.x -= currentSpeed * 0.35; if(t.x + t.w < 0) t.x = canvas.width;
+            ctx.beginPath(); ctx.moveTo(t.x, canvas.height - 40); ctx.lineTo(t.x + t.w/2, canvas.height - 40 - t.h); ctx.lineTo(t.x + t.w, canvas.height - 40); ctx.fill();
+        });
+
+        ctx.fillStyle = '#020617'; ctx.fillRect(0, canvas.height - 40, canvas.width, 40);
+        ctx.strokeStyle = '#334155'; ctx.strokeRect(0, canvas.height - 40, canvas.width, 2);
+    }
+
+    function drawWolf() {
+        ctx.save(); ctx.translate(wolf.x + wolf.width / 2, wolf.y + wolf.height / 2);
+        ctx.rotate(Math.min(0.4, Math.max(-0.4, wolf.velocity * 0.1)));
+        ctx.fillStyle = '#475569';
+        ctx.beginPath(); ctx.ellipse(-5, 0, 18, 12, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(10, -5, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(5, -12); ctx.lineTo(8, -22); ctx.lineTo(12, -12);
+        ctx.moveTo(10, -12); ctx.lineTo(15, -22); ctx.lineTo(18, -12); ctx.fill();
+        ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(14, -8, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        particles.forEach((p, i) => { p.update(); p.draw(); if(p.opacity <= 0) particles.splice(i, 1); });
+    }
+
+    function drawPipes() {
+        pipes.forEach(p => {
+            ctx.fillStyle = '#1e293b'; ctx.fillRect(p.x, 0, pipeWidth, p.top);
+            ctx.fillRect(p.x, p.top + pipeGap, pipeWidth, canvas.height);
+            ctx.strokeStyle = '#475569'; ctx.strokeRect(p.x, 0, pipeWidth, p.top);
+            ctx.strokeRect(p.x, p.top + pipeGap, pipeWidth, canvas.height);
+        });
+    }
+
+    function update() {
+        if (!gameRunning) return;
+        wolf.velocity += wolf.gravity; wolf.y += wolf.velocity;
+        currentSpeed = 3.2 + (score * 0.05);
+        if (canvas.width - lastPipeX > 220) {
+            pipes.push({ x: canvas.width, top: Math.random() * (canvas.height - pipeGap - 200) + 100, passed: false });
+            lastPipeX = 0;
+        }
+        lastPipeX -= currentSpeed;
+        pipes.forEach((p, i) => {
+            p.x -= currentSpeed; if (p.x > lastPipeX) lastPipeX = p.x;
+            if (!p.passed && wolf.x > p.x + pipeWidth) {
+                score++; p.passed = true; scoreDisplay.innerText = score;
+                rankDisplay.innerText = score < 5 ? "YAVRU KURT" : score < 15 ? "YALNIZ KURT" : score < 30 ? "SÜRÜ ÜYESİ" : "ALFA KURT";
+                if (score % 10 === 0) { flash.style.animation = 'flashEffect 0.3s'; setTimeout(()=>flash.style.animation='', 300); }
+            }
+            if (wolf.x + 6 < p.x + pipeWidth && wolf.x + wolf.width - 6 > p.x) {
+                if (wolf.y + 6 < p.top || wolf.y + wolf.height - 6 > p.top + pipeGap) gameOver();
+            }
+            if (p.x + pipeWidth < 0) pipes.splice(i, 1);
+        });
+        if (wolf.y + wolf.height > canvas.height - 40 || wolf.y < -80) gameOver();
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawScene(); update(); drawPipes(); drawWolf();
+        if (gameRunning) animationId = requestAnimationFrame(animate);
+    }
+</script>
+</body>
+</html>
+
